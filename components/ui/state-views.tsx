@@ -6,10 +6,21 @@ import { Panel } from "@/components/ui/card";
 
 export function LoadingState({ label = "Loading..." }: { label?: string }) {
   return (
-    <Panel className="flex items-center justify-center gap-2 p-8 text-xs text-zinc-400">
-      <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
-      <span>{label}</span>
-    </Panel>
+    <div className="space-y-3" aria-busy="true" aria-label={label}>
+      <Panel className="flex items-center gap-2 px-4 py-3 text-xs text-zinc-400">
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
+        <span>{label}</span>
+      </Panel>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((idx) => (
+          <Panel key={idx} className="space-y-2 p-3.5">
+            <div className="h-3 w-20 animate-pulse rounded bg-zinc-800/80" />
+            <div className="h-5 w-14 animate-pulse rounded bg-zinc-800/60" />
+            <div className="h-2.5 w-28 animate-pulse rounded bg-zinc-900" />
+          </Panel>
+        ))}
+      </div>
+    </div>
   );
 }
 

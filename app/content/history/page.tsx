@@ -97,7 +97,7 @@ export default function PublishHistoryPage() {
                               : "amber"
                           }
                         >
-                          {op.isMock ? `${op.status} (mock)` : op.status}
+                          {op.isMock ? "simulated (mock)" : op.status}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">

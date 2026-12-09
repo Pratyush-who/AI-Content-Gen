@@ -1,0 +1,69 @@
+{
+  "documents": [
+    {
+      "source_type": "historical_posts",
+      "title": "Historical Post: Postgres ACID RAG",
+      "content": "Keeping embeddings in PostgreSQL with pgvector avoids sync drift between transactional state and vector retrieval."
+    },
+    {
+      "source_type": "uploaded_documents",
+      "title": "Uploaded Spec: Confidence Gated Publishing",
+      "content": "Approval is mandatory. A confidence score is a quality assessment, never permission to publish automatically."
+    },
+    {
+      "source_type": "project_descriptions",
+      "title": "Project Description: Project Echo Architecture",
+      "content": "Project Echo uses Next.js App Router, FastAPI, LangGraph, Celery, Redis, and PostgreSQL with pgvector."
+    },
+    {
+      "source_type": "approved_personal_facts",
+      "title": "Approved Fact: Local-First Hardware Setup",
+      "content": "Project Echo runs locally through Docker Compose without requiring a 24/7 cloud server."
+    },
+    {
+      "source_type": "writing_examples",
+      "title": "Writing Example: Idempotency Keys",
+      "content": "If a publish request times out, persist an unknown_outcome state and reconcile before retrying to prevent duplicate posts."
+    },
+    {
+      "source_type": "research_documents",
+      "title": "Research Doc: HNSW Indexing in pgvector",
+      "content": "HNSW indexing in pgvector does not require a training step before inserting vectors, unlike IVFFlat."
+    },
+    {
+      "source_type": "published_content",
+      "title": "Published Post: Human Approval Gates",
+      "content": "Let agents research, draft, and surface evidence. Keep the final publish click strictly human."
+    }
+  ],
+  "queries": [
+    {
+      "question": "Why store embeddings in PostgreSQL with pgvector instead of a separate vector DB?",
+      "expected_title": "Historical Post: Postgres ACID RAG"
+    },
+    {
+      "question": "Can a high confidence score publish a post without human approval?",
+      "expected_title": "Uploaded Spec: Confidence Gated Publishing"
+    },
+    {
+      "question": "What backend and queue stack does Project Echo use?",
+      "expected_title": "Project Description: Project Echo Architecture"
+    },
+    {
+      "question": "Does Project Echo require a 24/7 cloud server?",
+      "expected_title": "Approved Fact: Local-First Hardware Setup"
+    },
+    {
+      "question": "How should Echo handle a network timeout during publishing?",
+      "expected_title": "Writing Example: Idempotency Keys"
+    },
+    {
+      "question": "Does HNSW in pgvector require a training step?",
+      "expected_title": "Research Doc: HNSW Indexing in pgvector"
+    },
+    {
+      "question": "What is the role of the human in agentic publishing?",
+      "expected_title": "Published Post: Human Approval Gates"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Send,
   ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -298,15 +299,66 @@ export function DraftReviewCard({
           )}
         </div>
 
-        {/* Right: Score Breakdown & Evidence */}
+        {/* Right: Confidence Gauge, Score Breakdown, Hard Gates & Evidence */}
         <div className="space-y-3 border-t border-zinc-800/80 pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-4 lg:pt-0">
+          {/* Confidence Gauge */}
+          <div className="flex items-center gap-3 rounded-md border border-zinc-800/80 bg-[#09090b] p-3">
+            <svg viewBox="0 0 44 44" className="h-12 w-12 shrink-0" aria-hidden="true">
+              <circle
+                cx="22"
+                cy="22"
+                r="18"
+                fill="none"
+                stroke="#27272a"
+                strokeWidth="4"
+              />
+              <circle
+                cx="22"
+                cy="22"
+                r="18"
+                fill="none"
+                stroke={
+                  isBlocked
+                    ? "#ef4444"
+                    : version.confidenceScore >= 90
+                    ? "#10b981"
+                    : version.confidenceScore >= 80
+                    ? "#3b82f6"
+                    : "#f59e0b"
+                }
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={`${Math.round((version.confidenceScore / 100) * 113.1)} 113.1`}
+                transform="rotate(-90 22 22)"
+              />
+              <text
+                x="22"
+                y="25"
+                textAnchor="middle"
+                className="fill-zinc-100 font-mono text-[11px] font-semibold"
+              >
+                {Math.round(version.confidenceScore)}
+              </text>
+            </svg>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-zinc-100">
+                  {band.label}
+                </span>
+                <span className="font-mono text-[10px] text-zinc-500">
+                  {version.evaluationVersion}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] text-zinc-400">
+                Heuristic review aid only — never auto-publishes.
+              </p>
+            </div>
+          </div>
+
           <div>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                Confidence Breakdown
-              </span>
-              <span className="font-mono text-[10px] text-zinc-500">
-                {version.evaluationVersion}
+                Dimension Breakdown
               </span>
             </div>
             <div className="space-y-1.5">
@@ -332,6 +384,33 @@ export function DraftReviewCard({
                   </div>
                 );
               })}
+            </div>
+          </div>
+
+          <div className="border-t border-zinc-800/80 pt-3">
+            <span className="block text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+              Hard Policy Gates ({version.hardGateResults.length})
+            </span>
+            <div className="mt-1.5 space-y-1">
+              {version.hardGateResults.map((gate) => (
+                <div
+                  key={gate.gate}
+                  className="flex items-center justify-between gap-2 text-[11px]"
+                >
+                  <span className="truncate text-zinc-300">{gate.gate}</span>
+                  {gate.passed ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] text-emerald-400">
+                      <ShieldCheck className="h-3 w-3" />
+                      PASS
+                    </span>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] text-red-400">
+                      <ShieldAlert className="h-3 w-3" />
+                      BLOCK
+                    </span>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
 

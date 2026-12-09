@@ -25,7 +25,16 @@ export default function DashboardPage() {
   const setBanner = useEchoStore((s) => s.setBanner);
 
   const draftsQuery = useQuery({ queryKey: ["drafts"], queryFn: echoApi.getDrafts });
-  const jobsQuery = useQuery({ queryKey: ["jobs"], queryFn: echoApi.getJobs });
+  const jobsQuery = useQuery({
+    queryKey: ["jobs"],
+    queryFn: echoApi.getJobs,
+    refetchInterval: (query) => {
+      const items = query.state.data ?? [];
+      return items.some((j) => j.status === "running" || j.status === "queued")
+        ? 3000
+        : false;
+    },
+  });
   const researchQuery = useQuery({ queryKey: ["research"], queryFn: echoApi.getResearch });
   const analyticsQuery = useQuery({ queryKey: ["analytics"], queryFn: echoApi.getAnalytics });
   const integrationsQuery = useQuery({

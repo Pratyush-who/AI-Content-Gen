@@ -2,22 +2,39 @@
 
 from __future__ import annotations
 
+import contextlib
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import health, imports, integrations, jobs
+from app.api.routes import (
+    analytics,
+    drafts,
+    health,
+    imports,
+    integrations,
+    jobs,
+    knowledge,
+    memory,
+    publishing,
+    trends,
+    users,
+)
 from app.core.config import get_settings
+from app.core.database import SessionLocal
 from app.core.errors import EchoError, ErrorDetail
 from app.core.logging import configure_logging
+from app.services.job_service import JobService
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings = get_settings()
     configure_logging(settings.echo_log_level)
+    with contextlib.suppress(Exception), SessionLocal() as db:
+        JobService(db=db).recover_interrupted_jobs()
     yield
 
 
@@ -54,6 +71,13 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router, prefix="/api")
     app.include_router(integrations.router, prefix="/api")
     app.include_router(imports.router, prefix="/api")
+    app.include_router(memory.router, prefix="/api")
+    app.include_router(knowledge.router, prefix="/api")
+    app.include_router(drafts.router, prefix="/api")
+    app.include_router(publishing.router, prefix="/api")
+    app.include_router(analytics.router, prefix="/api")
+    app.include_router(trends.router, prefix="/api")
+    app.include_router(users.router, prefix="/api")
     return app
 
 

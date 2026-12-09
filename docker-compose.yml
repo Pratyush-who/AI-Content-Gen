@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: echo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-echo}
+      POSTGRES_USER: ${POSTGRES_USER:-echo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-echo_local_dev}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - echo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-echo} -d ${POSTGRES_DB:-echo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    container_name: echo-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - echo_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: echo-api
+    restart: unless-stopped
+    environment:
+      RUN_MIGRATIONS: "true"
+      ECHO_ENV: ${ECHO_ENV:-development}
+      ECHO_LOG_LEVEL: ${ECHO_LOG_LEVEL:-INFO}
+      ECHO_CORS_ORIGINS: ${ECHO_CORS_ORIGINS:-http://localhost:3000}
+      ECHO_TOKEN_ENCRYPTION_KEY: ${ECHO_TOKEN_ENCRYPTION_KEY:-local-dev-ephemeral-key}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-echo}:${POSTGRES_PASSWORD:-echo_local_dev}@postgres:5432/${POSTGRES_DB:-echo}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      X_USE_MOCK_PUBLISHER: ${X_USE_MOCK_PUBLISHER:-true}
+      X_CLIENT_ID: ${X_CLIENT_ID:-}
+      X_CLIENT_SECRET: ${X_CLIENT_SECRET:-}
+      ECHO_LLM_PROVIDER: ${ECHO_LLM_PROVIDER:-mock}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: echo-worker
+    restart: unless-stopped
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=info"]
+    environment:
+      RUN_MIGRATIONS: "false"
+      ECHO_ENV: ${ECHO_ENV:-development}
+      ECHO_LOG_LEVEL: ${ECHO_LOG_LEVEL:-INFO}
+      ECHO_TOKEN_ENCRYPTION_KEY: ${ECHO_TOKEN_ENCRYPTION_KEY:-local-dev-ephemeral-key}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-echo}:${POSTGRES_PASSWORD:-echo_local_dev}@postgres:5432/${POSTGRES_DB:-echo}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      X_USE_MOCK_PUBLISHER: ${X_USE_MOCK_PUBLISHER:-true}
+      ECHO_LLM_PROVIDER: ${ECHO_LLM_PROVIDER:-mock}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api
+        NEXT_PUBLIC_USE_MOCK_DATA: "false"
+    container_name: echo-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  echo_pgdata:
+  echo_redisdata:

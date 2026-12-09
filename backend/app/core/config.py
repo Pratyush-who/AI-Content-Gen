@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     x_authorize_url: str = "https://x.com/i/oauth2/authorize"
     x_use_mock_publisher: bool = True
 
+    echo_llm_provider: str = "mock"
+    echo_llm_model: str = "gpt-4.1"
+    echo_embedding_model: str = "text-embedding-3-small"
+    openai_api_key: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

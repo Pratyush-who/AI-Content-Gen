@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Project Echo
 
-## Getting Started
+**Local-first AI content creation, confidence-gated evaluation, and human-approved publishing platform for X (Twitter).**
 
-First, run the development server:
+Echo researches topics from permitted sources, retrieves your writing context via PostgreSQL + `pgvector`, drafts candidate posts with LangGraph agents, scores each draft across 5 explainable dimensions and 9 hard policy gates, and waits for an explicit **Approve & Publish** click before publishing through the official X API.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Key Principles
+
+- **Human-gated publishing:** A confidence score is a review aid, never permission to publish. Every post requires an explicit user click bound to an immutable draft version.
+- **No browser scraping:** Uses the official X API v2 (OAuth 2.0 PKCE), user-uploaded X archives, and permitted RSS/web/GitHub sources.
+- **Local-first durability:** Runs locally via Docker Compose. Jobs are persisted in PostgreSQL before Celery execution and recover safely across restarts.
+- **Mock-safe development:** Works end-to-end without external X or OpenAI keys, clearly labeling all simulated operations as `mock` / `simulated`.
+
+---
+
+## Architecture
+
+| Layer | Technology | Location |
+|---|---|---|
+| Frontend | Next.js 16 (App Router), TypeScript, Tailwind CSS, TanStack Query, Zustand, Recharts | `app/`, `components/`, `lib/` |
+| Backend API | Python, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic | `backend/app/` |
+| AI & Orchestration | LangGraph `StateGraph`, provider-independent `LLMService` | `backend/app/ai/`, `backend/app/agents/`, `backend/app/workflows/` |
+| Database & RAG | PostgreSQL 16 + `pgvector` (hybrid vector + FTS + reranking) | `backend/app/models/`, `backend/app/services/` |
+| Background Jobs | Celery + Redis | `backend/app/workers/` |
+| Containers | Docker Compose (5 services) | `docker-compose.yml` |
+
+---
+
+## Quick Start (Docker Compose)
+
+```powershell
+# 1. Copy environment template (optional for default local mock mode)
+Copy-Item .env.example .env
+
+# 2. Build and start postgres, redis, api (runs migrations), worker, and frontend
+docker compose up --build -d
+
+# 3. Check container health
+docker compose ps
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Dashboard:** [http://localhost:3000](http://localhost:3000)
+- **FastAPI Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Health Check:** [http://localhost:8000/api/health](http://localhost:8000/api/health)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Stop the stack while preserving your PostgreSQL and Redis volumes:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+docker compose down
+```
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Local Development (Without Docker)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Frontend
+```powershell
+npm install
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Backend & Tests
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m ruff check app tests
+.\.venv\Scripts\python.exe -m pytest -v
+```
 
-## Deploy on Vercel
+### Frontend Checks
+```powershell
+npx.cmd tsc --noEmit
+npm run lint
+npm run build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Documentation
+
+- **Technical Reference:** [PROJECT_ECHO_COMPLETE_DOCUMENTATION.md](PROJECT_ECHO_COMPLETE_DOCUMENTATION.md)
+- **Architecture & Interview Study Guide:** [PROJECT_GUIDE.md](PROJECT_GUIDE.md)
+- **Original Product Specification:** [Project_Echo_Confidence_Gated_Publishing.md](Project_Echo_Confidence_Gated_Publishing.md)

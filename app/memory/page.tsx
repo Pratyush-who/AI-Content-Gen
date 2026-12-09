@@ -13,10 +13,17 @@ import { Panel, PanelHeader } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state-views";
 
-const CATEGORY_LABELS: Record<MemoryEntry["category"], string> = {
+const CATEGORY_LABELS: Record<string, string> = {
   writing_preference: "Writing Preference",
   approved_fact: "Approved Personal Fact",
   project_interest: "Project & Interest",
+  writing_style: "Writing Style",
+  tone_preferences: "Tone Preferences",
+  technical_interests: "Technical Interests",
+  active_projects: "Active Projects",
+  user_approved_facts: "Approved Personal Fact",
+  content_preferences: "Content Preferences",
+  rejected_writing_patterns: "Rejected Pattern",
 };
 
 export default function MemoryPage() {

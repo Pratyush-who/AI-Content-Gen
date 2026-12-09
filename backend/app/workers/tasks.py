@@ -6,9 +6,15 @@ import logging
 import uuid
 from typing import Any
 
+from app.ai.factory import build_embedding_provider, build_llm_service
 from app.core.database import SessionLocal
 from app.models.jobs import JobStatus
 from app.repositories.job_repository import JobRepository
+from app.services.analytics_service import AnalyticsService
+from app.services.content_studio_service import ContentStudioService
+from app.services.memory_service import MemoryService
+from app.services.retrieval_service import HybridRetrievalService
+from app.services.trend_service import TrendAndResearchService
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -33,16 +39,45 @@ def execute_background_job(self: Any, job_id: str) -> dict[str, Any]:
         db.commit()
 
         try:
-            repo.update_progress(job, 50)
+            repo.update_progress(job, 35)
             db.commit()
 
-            # Workflow dispatch hook: LangGraph workflows will plug in here in the AI phase.
-            result = {
+            result: dict[str, Any] = {
                 "job_type": job.job_type,
                 "label": job.label,
                 "status": "completed",
-                "note": "Job infrastructure executed; workflow handler registered.",
             }
+            payload = dict(job.payload_json or {})
+
+            if job.user_id is not None:
+                embedder = build_embedding_provider()
+                llm = build_llm_service()
+                retrieval = HybridRetrievalService(db=db, embedding_provider=embedder)
+
+                if job.job_type == "research_topic":
+                    query = str(payload.get("query") or job.label)
+                    task = TrendAndResearchService(
+                        db=db, llm=llm, retrieval=retrieval
+                    ).run_research(user_id=job.user_id, query=query)
+                    result["research_task_id"] = str(task.id)
+                elif job.job_type == "discover_trends":
+                    trends = TrendAndResearchService(
+                        db=db, llm=llm, retrieval=retrieval
+                    ).discover_trends(user_id=job.user_id)
+                    result["trend_count"] = len(trends)
+                elif job.job_type == "generate_drafts":
+                    topic = str(payload.get("topic") or "Local-first AI architecture")
+                    draft = ContentStudioService(
+                        db=db,
+                        llm=llm,
+                        retrieval=retrieval,
+                        memory=MemoryService(db=db),
+                    ).generate_draft(user_id=job.user_id, topic=topic)
+                    result["draft_id"] = str(draft.id)
+                elif job.job_type == "analyze_performance":
+                    overview = AnalyticsService(db=db).get_overview(user_id=job.user_id)
+                    result["total_posts"] = overview["summary"]["total_posts"]
+
             repo.mark_completed(job, result=result)
             db.commit()
             logger.info("Completed background job", extra={"job_id": job_id})
