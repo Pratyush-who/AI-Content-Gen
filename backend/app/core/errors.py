@@ -1,6 +1,7 @@
 """Consistent API error envelope and domain exception conventions."""
 
 from typing import Any
+
 from pydantic import BaseModel
 
 
